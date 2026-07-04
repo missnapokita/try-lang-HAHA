@@ -1,281 +1,87 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BIDAMAX TeraBox Gateway Tester</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidamax API Tester</title>
 <style>
-*{box-sizing:border-box}
+body{margin:0;background:#0d0d0d;color:white;font-family:Arial;padding:18px}
+.card{background:#151515;border-radius:16px;padding:16px;border:1px solid #2b2b2b}
+input,textarea{width:100%;box-sizing:border-box;background:#090909;color:white;border:1px solid #333;border-radius:10px;padding:12px;margin-top:8px}
+button,a{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:13px;border-radius:999px;border:0;text-align:center;text-decoration:none;color:white;font-weight:bold;background:#e50914}
+textarea{height:300px;font-family:monospace;font-size:12px}
+#play,#download{display:none;background:#222}
+</style>
+</head>
+<body>
 
-body{
-  margin:0;
-  min-height:100vh;
-  background:radial-gradient(circle at top,#2a0d0f,#0d0d0d 45%,#050505);
-  font-family:Arial,Helvetica,sans-serif;
-  color:#fff;
-  padding:18px;
-}
+<div class="card">
+<h2>BIDAMAX TeraBox API Tester</h2>
 
-.card{
-  max-width:820px;
-  margin:0 auto;
-  background:#141414;
-  border:1px solid #2a2a2a;
-  border-radius:18px;
-  padding:18px;
-  box-shadow:0 10px 35px rgba(0,0,0,.45);
-}
+<input id="api" placeholder="API URL e.g. https://your-vercel.vercel.app/api">
+<input id="url" placeholder="TeraBox link">
 
-h1{
-  margin:0 0 6px;
-  font-size:22px;
-}
+<button onclick="test()">Generate</button>
 
-p{
-  margin:0 0 18px;
-  color:#bdbdbd;
-  font-size:13px;
-  line-height:1.5;
-}
+<a id="play" target="_blank">Play Stream</a>
+<a id="download" target="_blank">Download</a>
 
-label{
-  display:block;
-  margin:14px 0 7px;
-  font-size:13px;
-  color:#ddd;
-  font-weight:bold;
-}
-  <input
-id="apiUrl"
-type="text"
-placeholder="https://your-vercel-app.vercel.app/api"
-style="
-width:100%;
-padding:13px;
-background:#0b0b0b;
-border:1px solid #2d2d2d;
-color:white;
-border-radius:12px;
-font-size:14px;
-">
-
-<label>TeraBox Share URL</label>
-
-<input
-id="teraUrl"
-type="text"
-placeholder="https://www.terabox.com/s/xxxxxxxx"
-style="
-width:100%;
-padding:13px;
-background:#0b0b0b;
-border:1px solid #2d2d2d;
-color:white;
-border-radius:12px;
-font-size:14px;
-">
-
-<button
-id="btn"
-onclick="generate()"
-style="
-margin-top:16px;
-width:100%;
-padding:14px;
-border:none;
-border-radius:999px;
-background:linear-gradient(90deg,#ff3b3b,#e50914,#b1060f);
-color:white;
-font-size:15px;
-font-weight:bold;
-cursor:pointer;
-">
-Generate
-</button>
-
-<div
-id="status"
-style="
-margin-top:18px;
-padding:12px;
-background:#181818;
-border-radius:12px;
-display:none;
-font-size:13px;
-">
-Waiting...
-</div>
-
-<label style="margin-top:18px;">Response</label>
-
-<textarea
-id="output"
-readonly
-style="
-width:100%;
-height:320px;
-background:#0b0b0b;
-color:#00ff99;
-border:1px solid #2d2d2d;
-border-radius:12px;
-padding:12px;
-font-size:12px;
-font-family:monospace;
-"></textarea>
-
-<a
-id="playBtn"
-target="_blank"
-style="
-display:none;
-margin-top:15px;
-padding:14px;
-border-radius:999px;
-background:#202020;
-color:white;
-text-decoration:none;
-font-weight:bold;
-text-align:center;
-">
-Play Stream
-</a>
-
-<a
-id="downloadBtn"
-target="_blank"
-style="
-display:none;
-margin-top:10px;
-padding:14px;
-border-radius:999px;
-background:#202020;
-color:white;
-text-decoration:none;
-font-weight:bold;
-text-align:center;
-">
-Download
-</a>
-
+<textarea id="out" readonly placeholder="Response will show here..."></textarea>
 </div>
 
 <script>
-  function showStatus(text, ok) {
-  var status = document.getElementById("status");
-  status.style.display = "block";
-  status.innerHTML = text;
-  status.style.color = ok ? "#7CFF9B" : "#ff7b7b";
-}
-
-function findUrl(obj, keys) {
-  if (!obj || typeof obj !== "object") return "";
-
-  for (var i = 0; i < keys.length; i++) {
-    var key = keys[i];
-
-    if (typeof obj[key] === "string" && obj[key].startsWith("http")) {
-      return obj[key];
-    }
+function find(obj, names){
+  if(!obj || typeof obj !== "object") return "";
+  for(let n of names){
+    if(typeof obj[n] === "string" && obj[n].startsWith("http")) return obj[n];
   }
-
-  for (var k in obj) {
-    if (typeof obj[k] === "object") {
-      var found = findUrl(obj[k], keys);
-      if (found) return found;
-    }
+  for(let k in obj){
+    let r = find(obj[k], names);
+    if(r) return r;
   }
-
   return "";
 }
 
-async function generate() {
-  var apiUrl = document.getElementById("apiUrl").value.trim();
-  var teraUrl = document.getElementById("teraUrl").value.trim();
-  var output = document.getElementById("output");
-  var btn = document.getElementById("btn");
-  var playBtn = document.getElementById("playBtn");
-  var downloadBtn = document.getElementById("downloadBtn");
+async function test(){
+  let api = document.getElementById("api").value.trim();
+  let url = document.getElementById("url").value.trim();
+  let out = document.getElementById("out");
+  let play = document.getElementById("play");
+  let download = document.getElementById("download");
 
-  playBtn.style.display = "none";
-  downloadBtn.style.display = "none";
-  output.value = "";
+  play.style.display = "none";
+  download.style.display = "none";
+  out.value = "Loading...";
 
-  if (!apiUrl || !apiUrl.startsWith("http")) {
-    showStatus("Invalid API URL", false);
-    return;
-  }
-
-  if (!teraUrl || !teraUrl.startsWith("http")) {
-    showStatus("Invalid TeraBox URL", false);
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerHTML = "Generating...";
-  showStatus("Requesting API...", true);
-
-  try {
-    var res = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        url: teraUrl
-      })
+  try{
+    let res = await fetch(api,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url:url})
     });
 
-    var text = await res.text();
-    var json;
+    let text = await res.text();
+    let json = JSON.parse(text);
 
-    try {
-      json = JSON.parse(text);
-      output.value = JSON.stringify(json, null, 2);
-    } catch (e) {
-      output.value = text;
-      showStatus("Response is not JSON", false);
-      return;
+    out.value = JSON.stringify(json,null,2);
+
+    let stream = find(json,["stream_url","fast_stream_url","play_url","video_url","m3u8","hls"]);
+    let down = find(json,["download_url","downloadUrl","dlink","direct_link","directUrl"]);
+
+    if(stream){
+      play.href = stream;
+      play.style.display = "block";
     }
 
-    var stream = findUrl(json, [
-      "stream_url",
-      "fast_stream_url",
-      "play_url",
-      "video_url",
-      "hls",
-      "m3u8"
-    ]);
-
-    var download = findUrl(json, [
-      "download_url",
-      "downloadUrl",
-      "dlink",
-      "direct_link",
-      "directUrl"
-    ]);
-
-    if (stream) {
-      playBtn.href = stream;
-      playBtn.style.display = "block";
+    if(down){
+      download.href = down;
+      download.style.display = "block";
     }
 
-    if (download) {
-      downloadBtn.href = download;
-      downloadBtn.style.display = "block";
-    }
-
-    showStatus(res.ok ? "API Response OK" : "HTTP Error " + res.status, res.ok);
-
-  } catch (err) {
-    output.value = String(err);
-    showStatus("Request failed / possible CORS error", false);
+  }catch(e){
+    out.value = "ERROR:\\n" + e;
   }
-
-  btn.disabled = false;
-  btn.innerHTML = "Generate";
-  }
-  </script>
+}
+</script>
 
 </body>
 </html>
